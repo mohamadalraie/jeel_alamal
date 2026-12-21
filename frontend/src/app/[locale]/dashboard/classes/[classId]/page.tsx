@@ -1,15 +1,12 @@
 'use client';
 
-import { use, useCallback, useEffect, useState } from 'react';
+import { use, useEffect, useState } from 'react';
 import { useTranslations, useLocale } from 'next-intl';
 import { ArrowRight, ArrowLeft, ArrowRightLeft, ChevronLeft, ChevronRight, Star, Trash2, UserPlus, Zap } from 'lucide-react';
+import { useQuery } from '@tanstack/react-query';
 import { cn } from '@/lib/utils';
-import type { ClassProfile, User } from '@/lib/types';
 import { TransferStudentsDialog } from '@/features/classes/transfer-students-dialog';
 import {
-  getClassProfile,
-  listTeachers,
-  listManagers,
   listUnassignedStudents,
   updateClass,
   deleteClass,
@@ -20,9 +17,17 @@ import {
   deleteMember,
   ApiError,
 } from '@/lib/api';
+import {
+  useClassProfile,
+  useTeachers,
+  useManagers,
+  useQueryClient,
+  qk,
+} from '@/lib/queries';
 import { Link, useRouter } from '@/i18n/navigation';
 import { notify } from '@/lib/toast';
 import { useInstitute } from '@/features/layout/institute-context';
+import { ListSkeleton } from '@/features/shared/skeletons';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
@@ -62,51 +67,44 @@ export default function ClassProfilePage({
   const tIntensive = useTranslations('intensiveTrack');
   const locale = useLocale();
   const router = useRouter();
+  const qc = useQueryClient();
   const { selected, user } = useInstitute();
   const canManage = user.role === 'super_admin' || user.role === 'institute_manager';
   const BackArrow = locale === 'ar' ? ArrowRight : ArrowLeft;
 
-  const [profile, setProfile] = useState<ClassProfile | null>(null);
-  const [allTeachers, setAllTeachers] = useState<User[]>([]);
-  const [allManagers, setAllManagers] = useState<User[]>([]);
-  const [unassignedStudents, setUnassignedStudents] = useState<User[]>([]);
-  const [notFound, setNotFound] = useState(false);
   const [selectedStudentIds, setSelectedStudentIds] = useState<string[]>([]);
   const [transferDialogOpen, setTransferDialogOpen] = useState(false);
   const [transferStudentsList, setTransferStudentsList] = useState<{ id: string; name: string }[]>([]);
   const instituteId = selected?.id ?? '';
 
+  const { data: profile, isError } = useClassProfile(classId);
+  const { data: allTeachers = [] } = useTeachers(selected?.id);
+  const { data: allManagers = [] } = useManagers(selected?.id);
+  const track = profile?.class.isIntensive ? 'intensive' : 'regular';
+  const { data: unassignedStudents = [] } = useQuery({
+    queryKey: [...qk.unassignedStudents(instituteId), track],
+    queryFn: () => listUnassignedStudents(instituteId, track),
+    enabled: !!instituteId && !!profile,
+  });
+
   const isClassTeacher = profile?.teachers.some((t) => t.id === user.id) ?? false;
   const canTransfer = canManage || isClassTeacher;
 
-  const load = useCallback(() => {
-    getClassProfile(classId)
-      .then((p) => {
-        setProfile(p);
-        if (selected) {
-          listUnassignedStudents(
-            selected.id,
-            p.class.isIntensive ? 'intensive' : 'regular',
-          )
-            .then(setUnassignedStudents)
-            .catch(() => setUnassignedStudents([]));
-        }
-      })
-      .catch(() => setNotFound(true));
-
-    if (selected) {
-      listTeachers(selected.id).then(setAllTeachers).catch(() => setAllTeachers([]));
-      // Managers can also teach/supervise a class (spec 007).
-      listManagers(selected.id).then(setAllManagers).catch(() => setAllManagers([]));
+  const load = () => {
+    qc.invalidateQueries({ queryKey: qk.classProfile(classId) });
+    if (instituteId) {
+      qc.invalidateQueries({ queryKey: qk.unassignedStudents(instituteId) });
+      qc.invalidateQueries({ queryKey: qk.teachers(instituteId) });
+      qc.invalidateQueries({ queryKey: qk.managers(instituteId) });
     }
-  }, [classId, selected]);
-  useEffect(load, [load]);
+  };
 
-  if (notFound) {
-    router.replace('/dashboard/classes');
-    return null;
-  }
-  if (!profile) return <p className="text-muted-foreground">{tc('loading')}</p>;
+  useEffect(() => {
+    if (isError) router.replace('/dashboard/classes');
+  }, [isError, router]);
+
+  if (isError) return null;
+  if (!profile) return <ListSkeleton />;
 
   const { class: klass, teachers, students, schedule } = profile;
   const teacherIds = new Set(teachers.map((x) => x.id));

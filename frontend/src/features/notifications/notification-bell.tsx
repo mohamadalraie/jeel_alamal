@@ -1,6 +1,6 @@
 'use client';
 
-import { useEffect, useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import { Bell, CheckCheck, Megaphone, Calendar, Info } from 'lucide-react';
 import { useRouter } from '@/i18n/navigation';
 import { apiFetch } from '@/lib/api';
@@ -38,6 +38,7 @@ export function NotificationBell() {
   const [notifications, setNotifications] = useState<NotificationItem[]>([]);
   const [open, setOpen] = useState(false);
   const [permissionStatus, setPermissionStatus] = useState<string>('default');
+  const prevUnreadRef = useRef<number>(0);
 
   useEffect(() => {
     if (typeof window !== 'undefined' && 'Notification' in window) {
@@ -49,13 +50,15 @@ export function NotificationBell() {
   }, []);
 
   const fetchUnreadCount = async () => {
+    if (typeof document !== 'undefined' && document.hidden) return;
     try {
       const res = await apiFetch<{ count: number }>('/notifications/unread-count');
       setUnreadCount(res.count);
-      if (res.count > 0) {
-        // Fetch notifications to trigger native device push for unread items
+      if (res.count > prevUnreadRef.current) {
+        // Only fetch full list when unread count increases to trigger native push.
         fetchNotifications();
       }
+      prevUnreadRef.current = res.count;
     } catch (err) {
       // Ignore auth / network errors silently
     }
@@ -79,8 +82,17 @@ export function NotificationBell() {
 
   useEffect(() => {
     fetchUnreadCount();
-    const interval = setInterval(fetchUnreadCount, 20000); // refresh every 20s
-    return () => clearInterval(interval);
+    const interval = setInterval(fetchUnreadCount, 5 * 60_000); // refresh every 5 minutes
+    const onVisibilityChange = () => {
+      if (!document.hidden) {
+        fetchUnreadCount();
+      }
+    };
+    document.addEventListener('visibilitychange', onVisibilityChange);
+    return () => {
+      clearInterval(interval);
+      document.removeEventListener('visibilitychange', onVisibilityChange);
+    };
   }, []);
 
   const handleOpenChange = async (isOpen: boolean) => {

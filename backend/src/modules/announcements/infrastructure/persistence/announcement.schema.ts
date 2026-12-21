@@ -1,4 +1,4 @@
-import { pgTable, text, timestamp, uuid, varchar } from 'drizzle-orm/pg-core';
+import { index, pgTable, text, timestamp, uuid, varchar } from 'drizzle-orm/pg-core';
 import type { InferSelectModel } from 'drizzle-orm';
 import { institutes } from '../../../institutes/infrastructure/persistence/institute.schema';
 import { users } from '../../../users/infrastructure/persistence/user.schema';
@@ -22,6 +22,8 @@ export const announcements = pgTable('announcements', {
   createdAt: timestamp('created_at', { withTimezone: true })
     .notNull()
     .defaultNow(),
-});
+}, (t) => [
+  index('announcements_by_institute_created').on(t.instituteId, t.createdAt),
+]);
 
 export type AnnouncementRow = InferSelectModel<typeof announcements>;

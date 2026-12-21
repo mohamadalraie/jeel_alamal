@@ -1,9 +1,14 @@
 import { Inject, Injectable } from '@nestjs/common';
 import { Actor } from '../../../../shared/application/actor';
 import { UserRole } from '../../../../shared/domain/user-role';
-import { NotFoundError } from '../../../../shared/domain/domain.error';
+import {
+  BusinessRuleError,
+  NotFoundError,
+} from '../../../../shared/domain/domain.error';
 import { USER_REPOSITORY } from '../../../users/domain/user.repository';
 import type { UserRepository } from '../../../users/domain/user.repository';
+import { PASSWORD_HASHER } from '../../../users/application/ports/password-hasher.port';
+import type { PasswordHasher } from '../../../users/application/ports/password-hasher.port';
 import { UserResponseDto } from '../../../users/application/dto/user-response.dto';
 import { CLASS_REPOSITORY } from '../../../classes/domain/class.repository';
 import type { ClassRepository } from '../../../classes/domain/class.repository';
@@ -130,6 +135,39 @@ export class UpdateTeacherDetailsUseCase {
       quranPartsMemorized: dto.quranPartsMemorized ?? null,
       tajweedLevel: dto.tajweedLevel ?? null,
     });
+    await this.users.save(teacher);
+  }
+}
+
+/** Reset a teacher's password without needing their current password. Manager/super_admin only. */
+@Injectable()
+export class ResetTeacherPasswordUseCase {
+  constructor(
+    private readonly policy: ProfileAccessPolicy,
+    @Inject(USER_REPOSITORY) private readonly users: UserRepository,
+    @Inject(PASSWORD_HASHER) private readonly passwordHasher: PasswordHasher,
+  ) {}
+
+  async execute(
+    actor: Actor,
+    instituteId: string,
+    teacherId: string,
+    newPassword: string,
+  ): Promise<void> {
+    await this.policy.assertManagesInstitute(actor, instituteId);
+    if (!newPassword || newPassword.length < 8) {
+      throw new BusinessRuleError('Password must be at least 8 characters long');
+    }
+    const teacher = await this.users.findById(teacherId);
+    if (!teacher || teacher.role !== UserRole.Teacher) {
+      throw new NotFoundError('Teacher not found in this institute');
+    }
+    const inInstitute = await this.users.isInInstitute(teacherId, instituteId);
+    if (!inInstitute) {
+      throw new NotFoundError('Teacher not found in this institute');
+    }
+    const hash = await this.passwordHasher.hash(newPassword);
+    teacher.changePassword(hash);
     await this.users.save(teacher);
   }
 }

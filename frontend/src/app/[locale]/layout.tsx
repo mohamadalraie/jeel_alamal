@@ -8,6 +8,7 @@ import { Toaster } from 'sonner';
 import { routing } from '@/i18n/routing';
 import { ThemeProvider } from '@/features/layout/theme-provider';
 import { QueryProvider } from '@/features/layout/query-provider';
+import { NavigationProgress } from '@/features/layout/navigation-progress';
 import { PwaInstallBanner } from '@/components/pwa/pwa-install-banner';
 import '../globals.css';
 
@@ -18,7 +19,9 @@ const tajawal = Tajawal({
   variable: '--font-tajawal',
 });
 
-export const dynamic = 'force-dynamic';
+export function generateStaticParams() {
+  return routing.locales.map((locale) => ({ locale }));
+}
 
 // Mobile-first viewport.
 export const viewport: Viewport = {
@@ -98,6 +101,7 @@ export default async function LocaleLayout({
         <NextIntlClientProvider locale={locale} messages={messages}>
           <ThemeProvider dir={direction}>
             <QueryProvider>
+              <NavigationProgress />
               {children}
               <PwaInstallBanner />
               <Toaster richColors position="top-center" dir={direction} />

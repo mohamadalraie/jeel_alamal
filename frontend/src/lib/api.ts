@@ -497,6 +497,14 @@ export const removeCertification = (instituteId: string, certId: string) =>
   del<void>(`${inst(instituteId)}/certifications/${certId}`);
 export const getTeacherLessons = (instituteId: string, teacherId: string) =>
   request<TeacherLessonsProfile>(`${inst(instituteId)}/teachers/${teacherId}/lessons`);
+export const resetTeacherPassword = (
+  instituteId: string,
+  teacherId: string,
+  newPassword: string,
+) =>
+  patch<void>(`${inst(instituteId)}/teachers/${teacherId}/password`, {
+    newPassword,
+  });
 
 // ── Student profile (spec 002) ──
 export const getStudentProfile = (instituteId: string, studentId: string) =>

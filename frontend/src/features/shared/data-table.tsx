@@ -31,11 +31,13 @@ export function DataTable<T extends { id: string }>({
   columns,
   rows,
   onRowClick,
+  onRowHover,
   actions,
 }: {
   columns: Column<T>[];
   rows: T[];
   onRowClick?: (row: T) => void;
+  onRowHover?: (row: T) => void;
   actions?: (row: T) => React.ReactNode;
 }) {
   const td = useTranslations('dashboard');
@@ -60,6 +62,7 @@ export function DataTable<T extends { id: string }>({
               <TableRow
                 key={row.id}
                 onClick={() => onRowClick?.(row)}
+                onMouseEnter={() => onRowHover?.(row)}
                 className={onRowClick ? 'cursor-pointer' : undefined}
               >
                 {columns.map((c) => (
@@ -84,6 +87,7 @@ export function DataTable<T extends { id: string }>({
           <div
             key={row.id}
             onClick={() => onRowClick?.(row)}
+            onMouseEnter={() => onRowHover?.(row)}
             className={`border-border bg-card flex flex-col gap-2 rounded-xl border p-4 ${
               onRowClick ? 'active:bg-muted/50' : ''
             }`}

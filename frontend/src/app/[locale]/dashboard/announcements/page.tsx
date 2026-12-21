@@ -1,10 +1,11 @@
 'use client';
 
-import { useEffect, useState } from 'react';
-import { Megaphone, Plus, Trash2, Image as ImageIcon, Loader2 } from 'lucide-react';
+import { useState } from 'react';
+import { Megaphone, Plus, Trash2, Loader2 } from 'lucide-react';
+import { useQuery } from '@tanstack/react-query';
 import { apiFetch, resolveAsset, uploadFile } from '@/lib/api';
+import { useClasses, useQueryClient, qk } from '@/lib/queries';
 import { useInstitute } from '@/features/layout/institute-context';
-import type { ClassItem } from '@/lib/types';
 import { formatDateLocale } from '@/lib/utils';
 import { Button } from '@/components/ui/button';
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
@@ -40,10 +41,16 @@ export interface Announcement {
 
 export default function AnnouncementsPage() {
   const { selected, user } = useInstitute();
-  const [announcements, setAnnouncements] = useState<Announcement[]>([]);
-  const [classList, setClassList] = useState<ClassItem[]>([]);
-  const [loading, setLoading] = useState(true);
+  const qc = useQueryClient();
   const [open, setOpen] = useState(false);
+
+  const { data: announcements = [], isLoading: loading } = useQuery({
+    queryKey: qk.announcements(selected?.id ?? ''),
+    queryFn: () =>
+      apiFetch<Announcement[]>(`/institutes/${selected!.id}/announcements`),
+    enabled: !!selected?.id,
+  });
+  const { data: classList = [] } = useClasses(selected?.id);
 
   // New announcement form state
   const [title, setTitle] = useState('');
@@ -58,26 +65,10 @@ export default function AnnouncementsPage() {
   const canManage =
     user.role === 'super_admin' || user.role === 'institute_manager' || user.role === 'teacher';
 
-  const loadAnnouncements = async () => {
+  const loadAnnouncements = () => {
     if (!selected) return;
-    setLoading(true);
-    try {
-      const [annList, classes] = await Promise.all([
-        apiFetch<Announcement[]>(`/institutes/${selected.id}/announcements`),
-        apiFetch<ClassItem[]>(`/institutes/${selected.id}/classes`).catch(() => []),
-      ]);
-      setAnnouncements(annList);
-      setClassList(classes);
-    } catch (err: any) {
-      console.error(err);
-    } finally {
-      setLoading(false);
-    }
+    return qc.invalidateQueries({ queryKey: qk.announcements(selected.id) });
   };
-
-  useEffect(() => {
-    loadAnnouncements();
-  }, [selected?.id]);
 
   const handleImageChange = (e: React.ChangeEvent<HTMLInputElement>) => {
     const file = e.target.files?.[0];
@@ -131,7 +122,10 @@ export default function AnnouncementsPage() {
       await apiFetch(`/institutes/${selected.id}/announcements/${id}`, {
         method: 'DELETE',
       });
-      setAnnouncements((prev) => prev.filter((a) => a.id !== id));
+      qc.setQueryData<Announcement[]>(
+        qk.announcements(selected.id),
+        (prev) => prev?.filter((a) => a.id !== id) ?? [],
+      );
     } catch (err: any) {
       alert(err?.message || 'تعذر حذف الإعلان');
     }

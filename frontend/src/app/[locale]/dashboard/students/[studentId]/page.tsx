@@ -1,10 +1,10 @@
 'use client';
 
-import { Suspense, use, useCallback, useEffect, useState } from 'react';
+import { Suspense, use, useEffect, useState } from 'react';
 import { useSearchParams } from 'next/navigation';
 import { useTranslations } from 'next-intl';
-import type { StudentProfile } from '@/lib/types';
-import { getStudentProfile, updateStudent } from '@/lib/api';
+import { updateStudent } from '@/lib/api';
+import { useStudentProfile, useQueryClient, qk } from '@/lib/queries';
 import { useRouter } from '@/i18n/navigation';
 import { useInstitute } from '@/features/layout/institute-context';
 import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs';
@@ -62,26 +62,25 @@ function StudentProfileContent({
   const tAtt = useTranslations('attendance');
   const tDin = useTranslations('dinars');
   const router = useRouter();
+  const qc = useQueryClient();
   const { selected, user } = useInstitute();
-  const [profile, setProfile] = useState<StudentProfile | null>(null);
-  const [notFound, setNotFound] = useState(false);
+  const instituteId = selected?.id ?? '';
+  const { data: profile, isError } = useStudentProfile(instituteId, studentId);
 
-  const load = useCallback(() => {
+  const load = () => {
     if (!selected) return;
-    getStudentProfile(selected.id, studentId)
-      .then(setProfile)
-      .catch(() => setNotFound(true));
-  }, [selected, studentId]);
-  useEffect(load, [load]);
+    qc.invalidateQueries({ queryKey: qk.studentProfile(selected.id, studentId) });
+  };
+
+  useEffect(() => {
+    if (isError) router.replace('/dashboard/students');
+  }, [isError, router]);
 
   if (!selected) {
     return <p className="text-muted-foreground">{t('selectInstituteFirst')}</p>;
   }
-  if (notFound) {
-    router.replace('/dashboard/students');
-    return null;
-  }
-  if (!profile) return <p className="text-muted-foreground">{tc('loading')}</p>;
+  if (isError) return null;
+  if (!profile) return <ListSkeleton />;
 
   const { student, currentClass, intensiveClass } = profile;
   const isIntensiveTrack = student.isIntensive || !!intensiveClass;

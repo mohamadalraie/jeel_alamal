@@ -1,5 +1,6 @@
 import {
   date,
+  index,
   pgEnum,
   pgTable,
   timestamp,
@@ -47,20 +48,29 @@ export const attendanceSessions = pgTable(
       t.date,
       t.trackType,
     ),
+    index('attendance_sessions_by_institute_date').on(t.instituteId, t.date),
+    index('attendance_sessions_by_class_date').on(t.classId, t.date),
   ],
 );
 
 /** One student's status within a session. */
-export const attendanceRecords = pgTable('attendance_records', {
-  id: uuid('id').primaryKey(),
-  sessionId: uuid('session_id')
-    .notNull()
-    .references(() => attendanceSessions.id, { onDelete: 'cascade' }),
-  studentId: uuid('student_id')
-    .notNull()
-    .references(() => users.id, { onDelete: 'cascade' }),
-  status: attendanceStatusEnum('status').notNull(),
-});
+export const attendanceRecords = pgTable(
+  'attendance_records',
+  {
+    id: uuid('id').primaryKey(),
+    sessionId: uuid('session_id')
+      .notNull()
+      .references(() => attendanceSessions.id, { onDelete: 'cascade' }),
+    studentId: uuid('student_id')
+      .notNull()
+      .references(() => users.id, { onDelete: 'cascade' }),
+    status: attendanceStatusEnum('status').notNull(),
+  },
+  (t) => [
+    index('attendance_records_by_session').on(t.sessionId),
+    index('attendance_records_by_student').on(t.studentId),
+  ],
+);
 
 export type AttendanceSessionRow = InferSelectModel<typeof attendanceSessions>;
 export type AttendanceRecordRow = InferSelectModel<typeof attendanceRecords>;

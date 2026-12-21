@@ -53,7 +53,7 @@ export function ConfirmDialog({
           </Button>
           <Button
             variant={variant}
-            disabled={busy}
+            loading={busy}
             onClick={async () => {
               setBusy(true);
               try {

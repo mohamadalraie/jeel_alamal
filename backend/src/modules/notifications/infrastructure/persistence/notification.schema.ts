@@ -1,4 +1,4 @@
-import { boolean, pgTable, text, timestamp, uuid, varchar } from 'drizzle-orm/pg-core';
+import { boolean, index, pgTable, text, timestamp, uuid, varchar } from 'drizzle-orm/pg-core';
 import type { InferSelectModel } from 'drizzle-orm';
 import { users } from '../../../users/infrastructure/persistence/user.schema';
 
@@ -15,7 +15,9 @@ export const notifications = pgTable('notifications', {
   createdAt: timestamp('created_at', { withTimezone: true })
     .notNull()
     .defaultNow(),
-});
+}, (t) => [
+  index('notifications_by_user_read_created').on(t.userId, t.isRead, t.createdAt),
+]);
 
 export type NotificationRow = InferSelectModel<typeof notifications>;
 

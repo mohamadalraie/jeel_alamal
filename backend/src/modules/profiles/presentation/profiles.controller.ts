@@ -15,6 +15,7 @@ import { CurrentUser } from '../../../core/auth/current-user.decorator';
 import type { Actor } from '../../../shared/application/actor';
 import {
   GetTeacherProfileUseCase,
+  ResetTeacherPasswordUseCase,
   UpdateTeacherBasicUseCase,
   UpdateTeacherDetailsUseCase,
 } from '../application/use-cases/teacher-profile.use-cases';
@@ -40,6 +41,7 @@ import {
   AddCertificationDto,
   ChangeClassDto,
   NoteBodyDto,
+  ResetPasswordDto,
   ResetStudentPasswordDto,
   UpdateBasicInfoDto,
   UpdateTeacherDetailsDto,
@@ -56,6 +58,7 @@ export class ProfilesController {
     private readonly getTeacher: GetTeacherProfileUseCase,
     private readonly updateTeacherBasic: UpdateTeacherBasicUseCase,
     private readonly updateTeacherDetails: UpdateTeacherDetailsUseCase,
+    private readonly resetTeacherPassword: ResetTeacherPasswordUseCase,
     private readonly addCertification: AddCertificationUseCase,
     private readonly removeCertification: RemoveCertificationUseCase,
     private readonly getTeacherLessons: GetTeacherLessonsUseCase,
@@ -109,6 +112,22 @@ export class ProfilesController {
     @Body() dto: UpdateTeacherDetailsDto,
   ) {
     await this.updateTeacherDetails.execute(actor, instituteId, teacherId, dto);
+  }
+
+  @Patch('teachers/:teacherId/password')
+  @HttpCode(HttpStatus.NO_CONTENT)
+  async resetTeacherPwd(
+    @CurrentUser() actor: Actor,
+    @Param('instituteId', ParseUUIDPipe) instituteId: string,
+    @Param('teacherId', ParseUUIDPipe) teacherId: string,
+    @Body() dto: ResetPasswordDto,
+  ) {
+    await this.resetTeacherPassword.execute(
+      actor,
+      instituteId,
+      teacherId,
+      dto.newPassword,
+    );
   }
 
   @Post('teachers/:teacherId/certifications')

@@ -4,7 +4,7 @@ import { useMemo, useState } from 'react';
 import { useTranslations } from 'next-intl';
 import { Trash2, Users, Zap } from 'lucide-react';
 import type { User } from '@/lib/types';
-import { deleteMember } from '@/lib/api';
+import { deleteMember, getStudentProfile } from '@/lib/api';
 import { useRouter } from '@/i18n/navigation';
 import { useInstitute } from '@/features/layout/institute-context';
 import { useStudents, useQueryClient, qk } from '@/lib/queries';
@@ -135,6 +135,12 @@ export default function StudentsPage() {
           columns={columns}
           rows={filtered}
           onRowClick={(r) => router.push(`/dashboard/students/${r.id}`)}
+          onRowHover={(r) =>
+            qc.prefetchQuery({
+              queryKey: qk.studentProfile(selected.id, r.id),
+              queryFn: () => getStudentProfile(selected.id, r.id),
+            })
+          }
           actions={(r) => (
             <ConfirmDialog
               onConfirm={async () => {

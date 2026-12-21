@@ -1,6 +1,7 @@
 import {
   boolean,
   date,
+  index,
   integer,
   pgEnum,
   pgTable,
@@ -84,7 +85,9 @@ export const lessons = pgTable('lessons', {
   createdAt: timestamp('created_at', { withTimezone: true })
     .notNull()
     .defaultNow(),
-});
+}, (t) => [
+  index('lessons_by_institute_date').on(t.instituteId, t.date),
+]);
 
 /** Attachments/references for a lesson (link | image | pdf), each with a note. */
 export const lessonSources = pgTable('lesson_sources', {
@@ -123,7 +126,11 @@ export const lessonClasses = pgTable(
     actualStartTime: timestamp('actual_start_time', { withTimezone: true }),
     actualEndTime: timestamp('actual_end_time', { withTimezone: true }),
   },
-  (t) => [uniqueIndex('one_lesson_per_class').on(t.lessonId, t.classId)],
+  (t) => [
+    uniqueIndex('one_lesson_per_class').on(t.lessonId, t.classId),
+    index('lesson_classes_by_class').on(t.classId),
+    index('lesson_classes_by_teacher').on(t.teacherId),
+  ],
 );
 
 /**

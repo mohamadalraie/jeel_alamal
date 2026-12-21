@@ -4,6 +4,7 @@ import { useState } from 'react';
 import { useTranslations, useLocale } from 'next-intl';
 import { Menu, LogOut, Building2, ChevronDown, KeyRound, Globe } from 'lucide-react';
 import { usePathname, useRouter } from '@/i18n/navigation';
+import { useQueryClient } from '@tanstack/react-query';
 import { routing } from '@/i18n/routing';
 import { logout, resolveAsset } from '@/lib/api';
 import { Button } from '@/components/ui/button';
@@ -45,6 +46,7 @@ export function Topbar() {
   const tr = useTranslations('roles');
   const ta = useTranslations('auth');
   const router = useRouter();
+  const qc = useQueryClient();
   const pathname = usePathname();
   const locale = useLocale();
   const { user, institutes, selected, selectInstitute } = useInstitute();
@@ -146,6 +148,7 @@ export function Topbar() {
             <DropdownMenuItem
               onClick={async () => {
                 await logout().catch(() => undefined);
+                qc.clear();
                 router.replace('/login');
               }}
             >

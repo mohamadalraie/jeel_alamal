@@ -79,11 +79,13 @@ export class ChangeClassDto {
   classId?: string | null;
 }
 
-export class ResetStudentPasswordDto {
+export class ResetPasswordDto {
   @IsString()
   @MinLength(8)
   newPassword: string;
 }
+
+export class ResetStudentPasswordDto extends ResetPasswordDto {}
 
 export class CertificationDto {
   id: string;

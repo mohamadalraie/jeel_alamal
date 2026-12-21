@@ -1,5 +1,6 @@
 import {
   date,
+  index,
   pgEnum,
   pgTable,
   primaryKey,
@@ -60,7 +61,10 @@ export const users = pgTable('users', {
     .defaultNow(),
   // Soft delete (spec 004): non-null means the account is removed.
   deletedAt: timestamp('deleted_at', { withTimezone: true }),
-});
+}, (t) => [
+  index('users_by_institute_role').on(t.instituteId, t.role),
+  index('users_by_role').on(t.role),
+]);
 
 export type UserRow = InferSelectModel<typeof users>;
 
@@ -78,5 +82,8 @@ export const userInstitutes = pgTable(
       .notNull()
       .defaultNow(),
   },
-  (t) => [primaryKey({ columns: [t.userId, t.instituteId] })],
+  (t) => [
+    primaryKey({ columns: [t.userId, t.instituteId] }),
+    index('user_institutes_by_institute').on(t.instituteId),
+  ],
 );

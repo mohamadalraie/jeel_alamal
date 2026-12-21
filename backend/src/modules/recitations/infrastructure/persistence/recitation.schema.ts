@@ -1,4 +1,5 @@
 import {
+  index,
   pgEnum,
   pgTable,
   smallint,
@@ -36,6 +37,9 @@ export const recitations = pgTable('recitations', {
   createdAt: timestamp('created_at', { withTimezone: true })
     .notNull()
     .defaultNow(),
-});
+}, (t) => [
+  index('recitations_by_student_created').on(t.studentId, t.createdAt),
+  index('recitations_by_institute_created').on(t.instituteId, t.createdAt),
+]);
 
 export type RecitationRow = InferSelectModel<typeof recitations>;

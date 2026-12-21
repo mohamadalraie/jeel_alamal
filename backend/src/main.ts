@@ -2,6 +2,7 @@ import { NestFactory } from '@nestjs/core';
 import { ValidationPipe, Logger } from '@nestjs/common';
 import { ConfigService } from '@nestjs/config';
 import helmet from 'helmet';
+import compression from 'compression';
 import cookieParser from 'cookie-parser';
 import * as express from 'express';
 import { join } from 'node:path';
@@ -240,6 +241,33 @@ async function runAutoMigrations(config: ConfigService) {
       );
     `, 'Table lesson_reports');
 
+    // 13. Performance indexes for high-traffic queries
+    const indexStatements: [string, string][] = [
+      ['CREATE INDEX IF NOT EXISTS "users_by_institute_role" ON "users" ("institute_id", "role");', 'idx users_by_institute_role'],
+      ['CREATE INDEX IF NOT EXISTS "users_by_role" ON "users" ("role");', 'idx users_by_role'],
+      ['CREATE INDEX IF NOT EXISTS "user_institutes_by_institute" ON "user_institutes" ("institute_id");', 'idx user_institutes_by_institute'],
+      ['CREATE INDEX IF NOT EXISTS "recitations_by_student_created" ON "recitations" ("student_id", "created_at");', 'idx recitations_by_student_created'],
+      ['CREATE INDEX IF NOT EXISTS "recitations_by_institute_created" ON "recitations" ("institute_id", "created_at");', 'idx recitations_by_institute_created'],
+      ['CREATE INDEX IF NOT EXISTS "attendance_sessions_by_institute_date" ON "attendance_sessions" ("institute_id", "date");', 'idx attendance_sessions_by_institute_date'],
+      ['CREATE INDEX IF NOT EXISTS "attendance_sessions_by_class_date" ON "attendance_sessions" ("class_id", "date");', 'idx attendance_sessions_by_class_date'],
+      ['CREATE INDEX IF NOT EXISTS "attendance_records_by_session" ON "attendance_records" ("session_id");', 'idx attendance_records_by_session'],
+      ['CREATE INDEX IF NOT EXISTS "attendance_records_by_student" ON "attendance_records" ("student_id");', 'idx attendance_records_by_student'],
+      ['CREATE INDEX IF NOT EXISTS "classes_by_institute" ON "classes" ("institute_id");', 'idx classes_by_institute'],
+      ['CREATE INDEX IF NOT EXISTS "class_teachers_by_teacher" ON "class_teachers" ("teacher_id");', 'idx class_teachers_by_teacher'],
+      ['CREATE INDEX IF NOT EXISTS "class_students_by_student" ON "class_students" ("student_id");', 'idx class_students_by_student'],
+      ['CREATE INDEX IF NOT EXISTS "class_intensive_students_by_student" ON "class_intensive_students" ("student_id");', 'idx class_intensive_students_by_student'],
+      ['CREATE INDEX IF NOT EXISTS "class_schedule_by_class" ON "class_schedule" ("class_id");', 'idx class_schedule_by_class'],
+      ['CREATE INDEX IF NOT EXISTS "class_schedule_by_teacher" ON "class_schedule" ("teacher_id");', 'idx class_schedule_by_teacher'],
+      ['CREATE INDEX IF NOT EXISTS "notifications_by_user_read_created" ON "notifications" ("user_id", "is_read", "created_at");', 'idx notifications_by_user_read_created'],
+      ['CREATE INDEX IF NOT EXISTS "announcements_by_institute_created" ON "announcements" ("institute_id", "created_at");', 'idx announcements_by_institute_created'],
+      ['CREATE INDEX IF NOT EXISTS "lessons_by_institute_date" ON "lessons" ("institute_id", "date");', 'idx lessons_by_institute_date'],
+      ['CREATE INDEX IF NOT EXISTS "lesson_classes_by_class" ON "lesson_classes" ("class_id");', 'idx lesson_classes_by_class'],
+      ['CREATE INDEX IF NOT EXISTS "lesson_classes_by_teacher" ON "lesson_classes" ("teacher_id");', 'idx lesson_classes_by_teacher'],
+    ];
+    for (const [sql, label] of indexStatements) {
+      await safeQuery(sql, label);
+    }
+
   } catch (err: any) {
     Logger.error(`Auto-migration top-level note: ${err?.message || err}`, 'Migrations');
   } finally {
@@ -258,9 +286,10 @@ async function bootstrap() {
   // Auto-run Drizzle DB migrations on boot if pending
   await runAutoMigrations(config);
 
-  // Security headers + httpOnly auth cookies.
+  // Security headers + gzip compression + httpOnly auth cookies.
   // Allow cross-origin <img> loads so the frontend can show uploaded logos.
   app.use(helmet({ crossOriginResourcePolicy: { policy: 'cross-origin' } }));
+  app.use(compression());
   app.use(cookieParser());
 
   // Serve uploaded files (logos, etc.) read-only at /uploads.

@@ -1,5 +1,6 @@
 import {
   boolean,
+  index,
   integer,
   pgEnum,
   pgTable,
@@ -34,7 +35,7 @@ export const classes = pgTable('classes', {
   createdAt: timestamp('created_at', { withTimezone: true })
     .notNull()
     .defaultNow(),
-});
+}, (t) => [index('classes_by_institute').on(t.instituteId)]);
 
 /**
  * Class ↔ teacher M:N. The "exactly one supervisor per class" rule is enforced
@@ -60,6 +61,7 @@ export const classTeachers = pgTable(
     uniqueIndex('one_supervisor_per_class')
       .on(t.classId)
       .where(sql`${t.isSupervisor} = true`),
+    index('class_teachers_by_teacher').on(t.teacherId),
   ],
 );
 
@@ -77,7 +79,10 @@ export const classStudents = pgTable(
       .notNull()
       .defaultNow(),
   },
-  (t) => [primaryKey({ columns: [t.classId, t.studentId] })],
+  (t) => [
+    primaryKey({ columns: [t.classId, t.studentId] }),
+    index('class_students_by_student').on(t.studentId),
+  ],
 );
 
 /** Intensive track enrollment within a class. */
@@ -94,7 +99,10 @@ export const classIntensiveStudents = pgTable(
       .notNull()
       .defaultNow(),
   },
-  (t) => [primaryKey({ columns: [t.classId, t.studentId] })],
+  (t) => [
+    primaryKey({ columns: [t.classId, t.studentId] }),
+    index('class_intensive_students_by_student').on(t.studentId),
+  ],
 );
 
 export const classSchedule = pgTable('class_schedule', {
@@ -114,7 +122,10 @@ export const classSchedule = pgTable('class_schedule', {
   teacherId: uuid('teacher_id').references(() => users.id, { onDelete: 'set null' }),
   expectedDurationMinutes: integer('expected_duration_minutes'),
   sort: smallint('sort').notNull().default(0), // order within the day
-});
+}, (t) => [
+  index('class_schedule_by_class').on(t.classId),
+  index('class_schedule_by_teacher').on(t.teacherId),
+]);
 
 export type ClassRow = InferSelectModel<typeof classes>;
 export type ClassScheduleRow = InferSelectModel<typeof classSchedule>;

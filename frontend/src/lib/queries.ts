@@ -5,8 +5,10 @@ import * as api from './api';
 
 /** Centralised query keys (spec 006) so mutations can invalidate precisely. */
 export const qk = {
+  me: ['me'] as const,
   institutes: ['institutes'] as const,
   stats: (id: string) => ['stats', id] as const,
+  announcements: (id: string) => ['announcements', id] as const,
   teachers: (id: string) => ['teachers', id] as const,
   students: (id: string) => ['students', id] as const,
   managers: (id: string) => ['managers', id] as const,
@@ -15,6 +17,7 @@ export const qk = {
   unassignedStudents: (id: string) => ['unassigned-students', id] as const,
   classProfile: (id: string) => ['class-profile', id] as const,
   teacherProfile: (inst: string, id: string) => ['teacher-profile', inst, id] as const,
+  teacherLessons: (inst: string, id: string) => ['teacher-lessons', inst, id] as const,
   studentProfile: (inst: string, id: string) => ['student-profile', inst, id] as const,
   studentRecitation: (id: string) => ['student-recitation', id] as const,
   classRecitation: (id: string) => ['class-recitation', id] as const,
@@ -150,6 +153,18 @@ export const useTeacherProfile = (instituteId: string, teacherId: string) =>
     queryKey: qk.teacherProfile(instituteId, teacherId),
     queryFn: () => api.getTeacherProfile(instituteId, teacherId),
     enabled: !!instituteId,
+  });
+
+export const useTeacherLessons = (
+  instituteId: string,
+  teacherId: string,
+  enabled = true,
+) =>
+  useQuery({
+    queryKey: qk.teacherLessons(instituteId, teacherId),
+    queryFn: () => api.getTeacherLessons(instituteId, teacherId),
+    enabled: !!instituteId && !!teacherId && enabled,
+    retry: false,
   });
 
 export const useStudentProfile = (instituteId: string, studentId: string) =>

@@ -3,7 +3,7 @@
 import { useMemo, useState } from 'react';
 import { useTranslations } from 'next-intl';
 import { Plus, Users, GraduationCap, BookOpen, Zap } from 'lucide-react';
-import { createClass } from '@/lib/api';
+import { createClass, getClassProfile } from '@/lib/api';
 import { Link } from '@/i18n/navigation';
 import { useInstitute } from '@/features/layout/institute-context';
 import { useClasses, useQueryClient, qk } from '@/lib/queries';
@@ -29,8 +29,17 @@ import type { ClassItem } from '@/lib/types';
 /* ─────────────────────────────────────── helpers ─── */
 
 function ClassCard({ c }: { c: ClassItem }) {
+  const qc = useQueryClient();
   return (
-    <Link href={`/dashboard/classes/${c.id}`}>
+    <Link
+      href={`/dashboard/classes/${c.id}`}
+      onMouseEnter={() =>
+        qc.prefetchQuery({
+          queryKey: qk.classProfile(c.id),
+          queryFn: () => getClassProfile(c.id),
+        })
+      }
+    >
       <Card className="hover:border-primary/50 h-full transition-colors">
         <CardHeader>
           <CardTitle className="flex items-center gap-2">

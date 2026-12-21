@@ -3,6 +3,7 @@
 import { useEffect, useState } from 'react';
 import { useTranslations } from 'next-intl';
 import { useRouter } from '@/i18n/navigation';
+import { useQueryClient } from '@tanstack/react-query';
 import { login, getMe, ApiError } from '@/lib/api';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
@@ -12,6 +13,7 @@ export function LoginForm() {
   const t = useTranslations('auth');
   const tc = useTranslations('common');
   const router = useRouter();
+  const qc = useQueryClient();
   const [username, setUsername] = useState('');
   const [password, setPassword] = useState('');
   const [error, setError] = useState<string | null>(null);
@@ -38,6 +40,7 @@ export function LoginForm() {
     setError(null);
     try {
       await login(username, password);
+      qc.clear();
       router.replace('/dashboard');
     } catch (err) {
       setError(err instanceof ApiError ? err.message : tc('error'));
@@ -99,7 +102,7 @@ export function LoginForm() {
         <Button
           type="submit"
           size="lg"
-          disabled={busy}
+          loading={busy}
           className="h-13 w-full rounded-2xl text-base mt-2 shadow-xl hover:shadow-2xl transition-all border border-white/10 bg-gradient-to-r from-[#e8c37d] to-[#d4b06b] hover:from-[#d4b06b] hover:to-[#c29e5a] text-[#123b50] font-bold"
         >
           {busy ? t('loggingIn') : t('loginButton')}

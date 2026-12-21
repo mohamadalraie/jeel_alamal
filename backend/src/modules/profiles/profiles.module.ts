@@ -8,6 +8,7 @@ import { ProfilesController } from './presentation/profiles.controller';
 import { ProfileAccessPolicy } from './application/profile-access.policy';
 import {
   GetTeacherProfileUseCase,
+  ResetTeacherPasswordUseCase,
   UpdateTeacherBasicUseCase,
   UpdateTeacherDetailsUseCase,
 } from './application/use-cases/teacher-profile.use-cases';
@@ -47,6 +48,7 @@ import { DrizzleStudentNoteRepository } from './infrastructure/persistence/drizz
     GetTeacherProfileUseCase,
     UpdateTeacherBasicUseCase,
     UpdateTeacherDetailsUseCase,
+    ResetTeacherPasswordUseCase,
     AddCertificationUseCase,
     RemoveCertificationUseCase,
     GetStudentProfileUseCase,
